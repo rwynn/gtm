@@ -714,6 +714,17 @@ func (op *Op) IsDropDatabase() (string, bool) {
 	return "", false
 }
 
+func (op *Op) IsTransactionApplyOps() bool {
+	if op.IsCommand() && op.Namespace == "admin.$cmd" {
+		if op.Data != nil {
+			if _, ok := op.Data["applyOps"]; ok {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (op *Op) IsCommand() bool {
 	return op.Operation == "c"
 }
@@ -930,8 +941,8 @@ func (op *Op) ParseLogEntry(entry *OpLog, o *Options) (include bool, err error) 
 					op.processData(rawField, o)
 				}
 				include = true
-			} else if op.IsCommand() {
-				include = op.IsDrop()
+			} else if op.IsDrop() || op.IsTransactionApplyOps() {
+				include = true
 			}
 		}
 	}
